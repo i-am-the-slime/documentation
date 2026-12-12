@@ -347,7 +347,20 @@ newtype Score = Score Int
   derive (Semigroup, Monoid) via (Additive Int)
 ```
 
-Attached clauses always derive an instance for the bare type constructor, so they cannot add constraints. For a type like `Box a` that needs `Eq a => Eq (Box a)`, use a standalone declaration.
+Plain `derive (…)` clauses derive an instance for the bare type constructor, so they cannot add constraints. For a type like `Box a` that needs `Eq a => Eq (Box a)`, use a standalone declaration.
+
+`derive newtype` and `derive … via` clauses also work on types with parameters. The instance is for the type applied to its parameters, leaving off trailing ones when the class expects a type constructor, and the compiler infers its constraints:
+
+```purs
+newtype Sum a = Sum a
+  derive (Semigroup, Monoid) via (Additive a) -- Semiring a => Semigroup (Sum a), …
+  derive newtype (Eq, Show)                   -- Eq a => Eq (Sum a), Show a => Show (Sum a)
+
+newtype Wrap f a = Wrap (f a)
+  derive newtype (Functor)                    -- Functor f => Functor (Wrap f)
+```
+
+The via type can use the type's parameters. Inferred constraints can only be on those parameters, such as `Show a`. If an instance needs another constraint, such as `Show (f a)`, write it as a standalone declaration with an explicit context.
 
 ### Derive from `newtype`
 
